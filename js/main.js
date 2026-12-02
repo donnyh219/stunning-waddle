@@ -23,8 +23,21 @@ class GameEngine {
     this.clock = new THREE.Clock();
 
     this.ui = new UIManager(CAR_DATABASE, MOD_DATABASE, TRACK_CONFIGS, (config) => this.startRace(config));
+    this.showMenuPreview();
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
+  }
+
+  // Show a small 3D scene behind the setup menu instead of an empty blue canvas.
+  // startRace() removes these preview objects before building the selected race.
+  showMenuPreview() {
+    this.trackData = TrackBuilder.build(this.sceneManager.scene, TRACK_CONFIGS[0]);
+
+    const previewCar = new Vehicle(CAR_DATABASE[0], MOD_DATABASE[0]);
+    previewCar.position.set(0, 0.4, 0);
+    previewCar.heading = Math.PI;
+    this.player = previewCar;
+    this.sceneManager.scene.add(previewCar.mesh.root);
   }
 
   startRace(config) {
