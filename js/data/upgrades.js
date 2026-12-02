@@ -1,0 +1,22 @@
+export const MOD_DATABASE = [
+  { id: 0,  name: "OEM Stock Configuration", power: 1.0, grip: 1.0, weight: 1.0, brake: 1.0, aero: 0.0 },
+  { id: 1,  name: "Stage 1 ECU Flash", power: 1.07, grip: 1.0, weight: 1.0, brake: 1.0, aero: 0.0 },
+  { id: 2,  name: "Cat-Back Exhaust System", power: 1.04, grip: 1.0, weight: 0.98, brake: 1.0, aero: 0.0 },
+  { id: 3,  name: "Cold-Air Induction System", power: 1.05, grip: 1.0, weight: 1.0, brake: 1.0, aero: 0.0 },
+  { id: 4,  name: "Stage 2 Intercooled Twin Turbos", power: 1.20, grip: 1.0, weight: 1.02, brake: 1.0, aero: 0.0 },
+  { id: 5,  name: "Supercharger Blower Kit", power: 1.32, grip: 0.98, weight: 1.05, brake: 1.0, aero: 0.0 },
+  { id: 6,  name: "Street Sport Coilovers", power: 1.0, grip: 1.12, weight: 0.99, brake: 1.05, aero: 0.02 },
+  { id: 7,  name: "Semi-Slick Racing Rubber", power: 1.0, grip: 1.24, weight: 1.0, brake: 1.08, aero: 0.0 },
+  { id: 8,  name: "Carbon Front Lip & Splitter", power: 1.0, grip: 1.08, weight: 0.97, brake: 1.0, aero: 0.06 },
+  { id: 9,  name: "Championship High-Rise Wing", power: 0.98, grip: 1.20, weight: 0.98, brake: 1.0, aero: 0.16 },
+  { id: 10, name: "Slotted Rotors & 6-Pot Calipers", power: 1.0, grip: 1.04, weight: 0.97, brake: 1.38, aero: 0.0 },
+  { id: 11, name: "Full Titanium Header & Exhaust", power: 1.06, grip: 1.0, weight: 0.92, brake: 1.0, aero: 0.0 },
+  { id: 12, name: "Short-Ratio Sequential Gearbox", power: 1.14, grip: 1.0, weight: 0.98, brake: 1.0, aero: 0.0 },
+  { id: 13, name: "Stripped Interior & Rollcage", power: 1.0, grip: 1.08, weight: 0.86, brake: 1.05, aero: 0.0 },
+  { id: 14, name: "Pro Angle Drift Steering Kit", power: 1.02, grip: 0.88, weight: 0.98, brake: 1.0, aero: 0.0 },
+  { id: 15, name: "Active Magnetorheological Shocks", power: 1.0, grip: 1.16, weight: 1.02, brake: 1.06, aero: 0.02 },
+  { id: 16, name: "Forged Monoblock Mag Wheels", power: 1.02, grip: 1.07, weight: 0.92, brake: 1.04, aero: 0.0 },
+  { id: 17, name: "Stiff Polyurethane Sway Bars", power: 1.0, grip: 1.09, weight: 1.0, brake: 1.02, aero: 0.0 },
+  { id: 18, name: "Vented Carbon Hood & Fenders", power: 1.01, grip: 1.05, weight: 0.94, brake: 1.0, aero: 0.05 },
+  { id: 19, name: "Le Mans Full Aero & Venturi Pack", power: 1.16, grip: 1.32, weight: 0.84, brake: 1.25, aero: 0.24 }
+];
