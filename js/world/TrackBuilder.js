@@ -9,11 +9,16 @@ export class TrackBuilder {
     const uvs = [];
     const indices = [];
 
-    const points = spline.getSpacedPoints(segments);
+    // getSpacedPoints on a closed spline includes a final point that is usually
+    // a duplicate of the first point. Remove duplicates before constructing edges.
+    const rawPoints = spline.getSpacedPoints(segments);
+    const points = rawPoints.filter((point, index) =>
+      index === 0 || point.distanceToSquared(rawPoints[index - 1]) > 0.0001
+    );
 
-    for (let i = 0; i <= segments; i++) {
-      const pt = points[i % segments];
-      const next = points[(i + 1) % segments];
+    for (let i = 0; i < points.length; i++) {
+      const pt = points[i];
+      const next = points[(i + 1) % points.length];
       const forward = new THREE.Vector3().subVectors(next, pt).normalize();
       const right = new THREE.Vector3(-forward.z, 0, forward.x).normalize();
 
@@ -23,12 +28,13 @@ export class TrackBuilder {
       vertices.push(leftEdge.x, leftEdge.y, leftEdge.z);
       vertices.push(rightEdge.x, rightEdge.y, rightEdge.z);
 
-      const v = (i / segments) * 60;
+      const v = (i / points.length) * 60;
       uvs.push(0, v, 1, v);
 
-      if (i < segments) {
+      if (i < points.length) {
+        const nextIndex = (i + 1) % points.length;
         const row1 = i * 2;
-        const row2 = (i + 1) * 2;
+        const row2 = nextIndex * 2;
         indices.push(row1, row2, row1 + 1);
         indices.push(row1 + 1, row2, row2 + 1);
       }
@@ -40,9 +46,14 @@ export class TrackBuilder {
     geo.setIndex(indices);
     geo.computeVertexNormals();
 
-    const mat = new THREE.MeshStandardMaterial({ color: 0x242426, roughness: 0.85 });
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x242426,
+      roughness: 0.85,
+      side: THREE.DoubleSide
+    });
     const trackMesh = new THREE.Mesh(geo, mat);
     trackMesh.receiveShadow = true;
+    trackMesh.renderOrder = 1;
     scene.add(trackMesh);
 
     // Build Perimeter Barriers
@@ -61,11 +72,12 @@ export class TrackBuilder {
         barrier.position.copy(pt).add(right.clone().multiplyScalar(side * (trackWidth / 2 + 1)));
         barrier.position.y = 0.6;
         barrier.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward);
+        barrier.castShadow = true;
         scene.add(barrier);
         barriers.push({ position: barrier.position, radius: 2.6, mesh: barrier });
       });
     }
 
-    return { spline, mesh: trackMesh, barriers };
+    return { spline, mesh: trackMesh, barriers, barrierGeometry: barrierGeo, barrierMaterial: barrierMat };
   }
 }
