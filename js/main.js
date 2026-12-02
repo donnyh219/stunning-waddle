@@ -98,15 +98,16 @@ class GameEngine {
     requestAnimationFrame(this.loop);
     const dt = Math.min(this.clock.getDelta(), 0.1);
 
-    if (this.player && this.trackData && !document.getElementById('menu-overlay').classList.contains('hidden')) {
-      // Preview mode: render the scene without moving the display car.
-    } else if (this.player && this.trackData) {
-      this.player.update(dt, this.inputManager.getState(), this.trackData.spline);
-      this.aiControllers.forEach(controller => controller.update(dt, this.trackData.spline));
-      CollisionSystem.resolve(this.player, this.aiVehicles, this.trackData.barriers, this.crashMode);
-      this.updateCamera(dt);
-      const ranking = [this.player, ...this.aiVehicles].sort((a, b) => b.progressT - a.progressT);
-      this.ui.updateHUD(this.player, ranking.indexOf(this.player) + 1, ranking.length);
+    if (this.player && this.trackData) {
+      const menuOverlay = document.getElementById('menu-overlay');
+      if (!menuOverlay || menuOverlay.classList.contains('hidden')) {
+        this.player.update(dt, this.inputManager.getState(), this.trackData.spline);
+        this.aiControllers.forEach(controller => controller.update(dt, this.trackData.spline));
+        CollisionSystem.resolve(this.player, this.aiVehicles, this.trackData.barriers, this.crashMode);
+        this.updateCamera(dt);
+        const ranking = [this.player, ...this.aiVehicles].sort((a, b) => b.progressT - a.progressT);
+        this.ui.updateHUD(this.player, ranking.indexOf(this.player) + 1, ranking.length);
+      }
     }
 
     this.sceneManager.render();

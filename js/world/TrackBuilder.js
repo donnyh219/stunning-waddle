@@ -5,8 +5,6 @@ export class TrackBuilder {
     const controlPoints = trackConfig.points.map(point => new THREE.Vector3(point[0] * 3, 0.18, point[1] * 3));
     const spline = new THREE.CatmullRomCurve3(controlPoints, true, 'centripetal');
     const points = spline.getSpacedPoints(450);
-    // A closed spline samples its start point again at the end. Connect the last
-    // unique sample to the first below, avoiding a zero-length final segment.
     if (points.length > 1 && points[0].distanceToSquared(points[points.length - 1]) < 0.0001) points.pop();
 
     const trackWidth = 28;
@@ -33,8 +31,6 @@ export class TrackBuilder {
     roadGeometry.computeVertexNormals();
     roadGeometry.computeBoundingSphere();
 
-    // Basic material and double-sided rendering keep the surface visible even
-    // if normals or device lighting differ between browsers.
     const road = new THREE.Mesh(roadGeometry, new THREE.MeshBasicMaterial({
       color: 0x4b4f56,
       side: THREE.DoubleSide
@@ -43,7 +39,6 @@ export class TrackBuilder {
     road.frustumCulled = false;
     scene.add(road);
 
-    // Add clear yellow borders so the track can be distinguished from the grass.
     const edgeMeshes = [];
     const edgeMaterial = new THREE.MeshBasicMaterial({ color: 0xffd84a, side: THREE.DoubleSide });
     for (const side of [-1, 1]) {
