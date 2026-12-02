@@ -1,6 +1,6 @@
 export class TrackBuilder {
   static build(scene, trackConfig) {
-    const rawPts = trackConfig.points.map(p => new THREE.Vector3(p[0] * 3, 0.1, p[1] * 3));
+    const rawPts = trackConfig.points.map(p => new THREE.Vector3(p[0] * 3, 0.12, p[1] * 3));
     const spline = new THREE.CatmullRomCurve3(rawPts, true, 'centripetal');
 
     const segments = 450;
@@ -9,12 +9,12 @@ export class TrackBuilder {
     const uvs = [];
     const indices = [];
 
-    // getSpacedPoints on a closed spline includes a final point that is usually
-    // a duplicate of the first point. Remove duplicates before constructing edges.
-    const rawPoints = spline.getSpacedPoints(segments);
-    const points = rawPoints.filter((point, index) =>
-      index === 0 || point.distanceToSquared(rawPoints[index - 1]) > 0.0001
-    );
+    // A closed curve returns the start point again at t=1. Drop that duplicate
+    // so the final strip segment joins cleanly back to the first row.
+    const points = spline.getSpacedPoints(segments);
+    if (points.length > 1 && points[0].distanceToSquared(points[points.length - 1]) < 0.0001) {
+      points.pop();
+    }
 
     for (let i = 0; i < points.length; i++) {
       const pt = points[i];
@@ -31,13 +31,12 @@ export class TrackBuilder {
       const v = (i / points.length) * 60;
       uvs.push(0, v, 1, v);
 
-      if (i < points.length) {
-        const nextIndex = (i + 1) % points.length;
-        const row1 = i * 2;
-        const row2 = nextIndex * 2;
-        indices.push(row1, row2, row1 + 1);
-        indices.push(row1 + 1, row2, row2 + 1);
-      }
+      const nextIndex = (i + 1) % points.length;
+      const row1 = i * 2;
+      const row2 = nextIndex * 2;
+      // Wind triangles upward so the track is lit correctly from above.
+      indices.push(row1, row1 + 1, row2);
+      indices.push(row1 + 1, row2 + 1, row2);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -45,9 +44,10 @@ export class TrackBuilder {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setIndex(indices);
     geo.computeVertexNormals();
+    geo.computeBoundingSphere();
 
     const mat = new THREE.MeshStandardMaterial({
-      color: 0x242426,
+      color: 0x3b3d42,
       roughness: 0.85,
       side: THREE.DoubleSide
     });
