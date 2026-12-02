@@ -1,16 +1,27 @@
 export class SceneManager {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
+    if (!this.container) {
+      throw new Error(`Scene container #${containerId} was not found`);
+    }
+
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x8cb8ff);
     this.scene.fog = new THREE.FogExp2(0x8cb8ff, 0.0035);
 
-    this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const width = Math.max(this.container.clientWidth, 1);
+    const height = Math.max(this.container.clientHeight, 1);
+    this.camera = new THREE.PerspectiveCamera(65, width / height, 0.1, 2000);
+    // Give the scene a useful initial view before the first race starts.
+    this.camera.position.set(0, 35, 75);
+    this.camera.lookAt(0, 0, 0);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.domElement.style.display = 'block';
     this.container.appendChild(this.renderer.domElement);
 
     this.initLights();
@@ -45,9 +56,11 @@ export class SceneManager {
   }
 
   onWindowResize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    const width = Math.max(this.container.clientWidth, 1);
+    const height = Math.max(this.container.clientHeight, 1);
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(width, height);
   }
 
   render() {
