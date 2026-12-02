@@ -48,6 +48,14 @@
   background: #00ff66;
   transition: width 0.1s linear, background-color 0.2s ease;
 }
+.nitro-fill {
+  width: 100%;
+  background: #4bb4ff;
+  box-shadow: 0 0 8px rgba(75, 180, 255, 0.8);
+}
+.nitro-fill.active {
+  background: #91ddff;
+}
 .speed-panel {
   text-align: right;
   min-width: 110px;

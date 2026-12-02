@@ -12,7 +12,6 @@
 <body>
   <div id="canvas-container"></div>
 
-  <!-- In-Game HUD -->
   <div id="hud" class="hidden">
     <div class="hud-top">
       <div class="hud-panel">
@@ -21,6 +20,10 @@
         <div class="hud-label">CHASSIS INTEGRITY</div>
         <div class="meter-bar">
           <div id="hud-damage" class="meter-fill"></div>
+        </div>
+        <div class="hud-label">NITRO</div>
+        <div class="meter-bar nitro-bar">
+          <div id="hud-nitro" class="meter-fill nitro-fill"></div>
         </div>
       </div>
       <div class="hud-panel speed-panel">
@@ -31,20 +34,21 @@
     </div>
   </div>
 
-  <!-- Touch Controls -->
   <div id="mobile-controls" class="hidden" aria-label="Driving controls">
     <div class="touch-cluster left-cluster">
       <button type="button" class="touch-btn" id="btn-left" aria-label="Steer left">◀</button>
       <button type="button" class="touch-btn" id="btn-right" aria-label="Steer right">▶</button>
     </div>
-    <button type="button" class="touch-btn" id="btn-drift" aria-label="Hold to drift">DRIFT</button>
+    <div class="middle-controls">
+      <button type="button" class="touch-btn utility-btn" id="btn-drift" aria-label="Hold to drift">DRIFT</button>
+      <button type="button" class="touch-btn utility-btn" id="btn-nitro" aria-label="Hold for nitro">NITRO</button>
+    </div>
     <div class="touch-cluster right-cluster">
       <button type="button" class="touch-btn pedal-btn brake-btn" id="btn-brake" aria-label="Brake">BRAKE</button>
       <button type="button" class="touch-btn pedal-btn gas-btn" id="btn-gas" aria-label="Accelerate">GAS</button>
     </div>
   </div>
 
-  <!-- Main Menu / Vehicle Setup Dialog -->
   <div id="menu-overlay">
     <div class="menu-modal">
       <h1 class="game-title">APEX HORIZON SIM</h1>
@@ -54,17 +58,14 @@
         <label for="select-car">VEHICLE SELECTION (50 CARS)</label>
         <select id="select-car"></select>
       </div>
-
       <div class="form-row">
         <label for="select-mod">PERFORMANCE UPGRADE (20 PRESETS)</label>
         <select id="select-mod"></select>
       </div>
-
       <div class="form-row">
         <label for="select-track">CIRCUIT SELECTOR (10 TRACKS)</label>
         <select id="select-track"></select>
       </div>
-
       <div class="form-row">
         <label for="select-damage">COLLISION RESPONSE RIGIDITY</label>
         <select id="select-damage">
@@ -73,7 +74,6 @@
           <option value="invincible">Off (No Vehicle Deformation)</option>
         </select>
       </div>
-
       <button id="btn-launch" class="btn-primary">INITIALIZE RACE</button>
     </div>
   </div>

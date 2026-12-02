@@ -34,5 +34,11 @@ export class UIManager {
     document.getElementById('hud-damage').style.background = player.health > 40 ? '#00ff66' : '#ff2a2a';
     document.getElementById('hud-lap').innerText = `${player.currentLap} / 3`;
     document.getElementById('hud-pos').innerText = `${rank} / ${total}`;
+
+    const nitroMeter = document.getElementById('hud-nitro');
+    if (nitroMeter) {
+      nitroMeter.style.width = `${player.nitro}%`;
+      nitroMeter.classList.toggle('active', Boolean(player.nitroActive));
+    }
   }
 }

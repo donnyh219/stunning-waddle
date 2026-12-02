@@ -17,6 +17,8 @@ export class Vehicle {
     this.steerAngle = 0;
     this.steerInput = 0;
     this.driftVelocity = 0;
+    this.nitro = 100;
+    this.nitroActive = false;
     this.health = 100;
     this.currentLap = 1;
     this.progressT = 0;
@@ -36,14 +38,19 @@ export class Vehicle {
     const brake = THREE.MathUtils.clamp(input.brake || 0, 0, 1);
     const steer = THREE.MathUtils.clamp(input.steer || 0, -1, 1);
     const drifting = THREE.MathUtils.clamp(input.drift || 0, 0, 1);
+    const nitroRequested = THREE.MathUtils.clamp(input.nitro || 0, 0, 1);
 
-    // A longer, frame-rate-independent steering ramp removes the abrupt snap
-    // when digital touch buttons are pressed or released.
+    this.nitroActive = Boolean(nitroRequested && throttle > 0 && this.nitro > 0.5);
+    if (this.nitroActive) this.nitro = Math.max(0, this.nitro - 22 * dt);
+    else this.nitro = Math.min(100, this.nitro + 5.5 * dt);
+
     this.steerInput += (steer - this.steerInput) * (1 - Math.exp(-8 * dt));
 
     if (throttle > 0) {
-      const powerCurve = THREE.MathUtils.clamp(1 - this.speed / this.maxSpeed, 0.08, 1);
-      this.speed += throttle * this.accelPower * powerCurve * dt;
+      const nitroBoost = this.nitroActive ? 1.75 : 1;
+      const nitroLimit = this.nitroActive ? this.maxSpeed * 1.28 : this.maxSpeed;
+      const powerCurve = THREE.MathUtils.clamp(1 - this.speed / Math.max(nitroLimit, 1), 0.08, 1);
+      this.speed += throttle * this.accelPower * powerCurve * nitroBoost * dt;
     }
     if (brake > 0) {
       if (this.speed > 0) this.speed = Math.max(0, this.speed - brake * this.brakePower * dt);
@@ -52,7 +59,7 @@ export class Vehicle {
 
     const drag = Math.max(0, 0.003 + (this.mod.aero || 0) * 0.012);
     this.speed *= Math.exp(-drag * dt * 60);
-    this.speed = THREE.MathUtils.clamp(this.speed, -this.maxSpeed * 0.35, this.maxSpeed);
+    this.speed = THREE.MathUtils.clamp(this.speed, -this.maxSpeed * 0.35, this.nitroActive ? this.maxSpeed * 1.28 : this.maxSpeed);
 
     const speedRatio = Math.min(1, Math.abs(this.speed) / 14);
     const steeringGain = drifting ? 1.2 : 1;
@@ -102,6 +109,7 @@ export class Vehicle {
     if (mode === 'invincible') return;
 
     this.speed *= mode === 'arcade' ? -0.4 : -0.22;
+    this.nitro = Math.max(0, this.nitro - 12);
     this.position.add(normal.multiplyScalar(0.75));
 
     const damage = intensity * (mode === 'realistic' ? 15 : 5);

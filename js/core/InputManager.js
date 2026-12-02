@@ -2,7 +2,7 @@ export class InputManager {
   constructor() {
     this.keys = new Set();
     this.pressedButtons = new Set();
-    this.inputs = { steer: 0, throttle: 0, brake: 0, drift: 0 };
+    this.inputs = { steer: 0, throttle: 0, brake: 0, drift: 0, nitro: 0 };
     this.setupTouch();
     this.setupKeyboard();
 
@@ -37,7 +37,7 @@ export class InputManager {
   }
 
   setupTouch() {
-    ['btn-left', 'btn-right', 'btn-gas', 'btn-brake', 'btn-drift'].forEach(id => this.bindButton(id));
+    ['btn-left', 'btn-right', 'btn-gas', 'btn-brake', 'btn-drift', 'btn-nitro'].forEach(id => this.bindButton(id));
   }
 
   setupKeyboard() {
@@ -48,6 +48,7 @@ export class InputManager {
       if (key === 'ArrowLeft' || normalized === 'a') return 'left';
       if (key === 'ArrowRight' || normalized === 'd') return 'right';
       if (key === ' ' || normalized === 'shift') return 'drift';
+      if (normalized === 'x' || normalized === 'control') return 'nitro';
       return null;
     };
 
@@ -73,11 +74,11 @@ export class InputManager {
     const left = down('left', 'btn-left');
     const right = down('right', 'btn-right');
 
-    // Opposing inputs cancel; releasing one input keeps the other source active.
     this.inputs.steer = Number(left) - Number(right);
     this.inputs.throttle = Number(down('throttle', 'btn-gas'));
     this.inputs.brake = Number(down('brake', 'btn-brake'));
     this.inputs.drift = Number(down('drift', 'btn-drift'));
+    this.inputs.nitro = Number(down('nitro', 'btn-nitro'));
   }
 
   reset() {
