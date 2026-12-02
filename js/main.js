@@ -26,12 +26,26 @@ class GameEngine {
     requestAnimationFrame(this.loop);
   }
 
+  getTrackPose(progress, laneOffset = 0) {
+    const t = ((progress % 1) + 1) % 1;
+    const point = this.trackData.spline.getPointAt(t);
+    const tangent = this.trackData.spline.getTangentAt(t).normalize();
+    const lateral = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+    point.addScaledVector(lateral, laneOffset);
+    return { point, heading: Math.atan2(tangent.x, tangent.z) };
+  }
+
+  placeVehicle(vehicle, progress, laneOffset = 0) {
+    const pose = this.getTrackPose(progress, laneOffset);
+    vehicle.position.set(pose.point.x, 0.4, pose.point.z);
+    vehicle.heading = pose.heading;
+    vehicle.progressT = ((progress % 1) + 1) % 1;
+  }
+
   showMenuPreview() {
-    // Keep the 3D scene visible behind the setup dialog before a race starts.
     this.trackData = TrackBuilder.build(this.sceneManager.scene, TRACK_CONFIGS[0]);
     this.player = new Vehicle(CAR_DATABASE[0], MOD_DATABASE[0]);
-    this.player.position.set(0, 0.4, 0);
-    this.player.heading = Math.PI;
+    this.placeVehicle(this.player, 0);
     this.sceneManager.scene.add(this.player.mesh.root);
   }
 
@@ -64,23 +78,21 @@ class GameEngine {
     this.trackData = TrackBuilder.build(this.sceneManager.scene, trackConfig);
 
     this.player = new Vehicle(carData, modData, false);
-    this.player.position.set(0, 0.4, 0);
-    this.player.heading = Math.PI;
+    this.placeVehicle(this.player, 0);
     this.sceneManager.scene.add(this.player.mesh.root);
 
     for (let i = 1; i <= 5; i++) {
       const aiData = CAR_DATABASE[(config.carId + i * 5) % CAR_DATABASE.length];
       const aiMod = MOD_DATABASE[(config.modId + i) % MOD_DATABASE.length];
       const ai = new Vehicle(aiData, aiMod, true);
-      ai.position.set(i % 2 === 0 ? 4 : -4, 0.4, -i * 14);
-      ai.heading = Math.PI;
-      ai.progressT = -(i * 0.015);
+      const progress = i * 0.008;
+      const laneOffset = i % 2 === 0 ? 4 : -4;
+      this.placeVehicle(ai, progress, laneOffset);
       this.sceneManager.scene.add(ai.mesh.root);
       this.aiVehicles.push(ai);
-      this.aiControllers.push(new AIController(ai));
+      this.aiControllers.push(new AIController(ai, laneOffset));
     }
 
-    // Snap the camera to the new race start rather than animating from the menu view.
     const offset = new THREE.Vector3(0, 3.2, -7.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.player.heading);
     this.sceneManager.camera.position.copy(this.player.position).add(offset);
     this.sceneManager.camera.lookAt(this.player.position.clone().add(new THREE.Vector3(0, 1.2, 0)));
