@@ -1,0 +1,52 @@
+#mobile-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  width: 100%;
+  height: 130px;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 18px;
+}
+.touch-cluster {
+  display: flex;
+  gap: 12px;
+  pointer-events: auto;
+  align-items: flex-end;
+}
+.touch-btn {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.05s ease, background 0.1s ease;
+}
+.touch-btn:active, .touch-btn.active {
+  transform: scale(0.92);
+  background: rgba(0, 255, 204, 0.35);
+}
+.pedal-btn {
+  width: 62px;
+  height: 96px;
+  border-radius: 14px;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.gas-btn {
+  background: rgba(0, 255, 128, 0.2);
+  border-color: rgba(0, 255, 128, 0.4);
+}
+.brake-btn {
+  background: rgba(255, 60, 60, 0.2);
+  border-color: rgba(255, 60, 60, 0.4);
+}
