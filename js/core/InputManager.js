@@ -2,7 +2,7 @@ export class InputManager {
   constructor() {
     this.keys = new Set();
     this.pressedButtons = new Set();
-    this.inputs = { steer: 0, throttle: 0, brake: 0 };
+    this.inputs = { steer: 0, throttle: 0, brake: 0, drift: 0 };
     this.setupTouch();
     this.setupKeyboard();
 
@@ -37,7 +37,7 @@ export class InputManager {
   }
 
   setupTouch() {
-    ['btn-left', 'btn-right', 'btn-gas', 'btn-brake'].forEach(id => this.bindButton(id));
+    ['btn-left', 'btn-right', 'btn-gas', 'btn-brake', 'btn-drift'].forEach(id => this.bindButton(id));
   }
 
   setupKeyboard() {
@@ -47,6 +47,7 @@ export class InputManager {
       if (key === 'ArrowDown' || normalized === 's') return 'brake';
       if (key === 'ArrowLeft' || normalized === 'a') return 'left';
       if (key === 'ArrowRight' || normalized === 'd') return 'right';
+      if (key === ' ' || normalized === 'shift') return 'drift';
       return null;
     };
 
@@ -76,6 +77,7 @@ export class InputManager {
     this.inputs.steer = Number(left) - Number(right);
     this.inputs.throttle = Number(down('throttle', 'btn-gas'));
     this.inputs.brake = Number(down('brake', 'btn-brake'));
+    this.inputs.drift = Number(down('drift', 'btn-drift'));
   }
 
   reset() {
