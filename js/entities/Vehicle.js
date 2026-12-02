@@ -23,6 +23,8 @@ export class Vehicle {
 
     this.position = new THREE.Vector3();
     this.velocity = new THREE.Vector3();
+    this.forward = new THREE.Vector3();
+    this.lateral = new THREE.Vector3();
 
     this.mesh = CarMeshBuilder.build(carData.color);
   }
@@ -35,20 +37,17 @@ export class Vehicle {
     const steer = THREE.MathUtils.clamp(input.steer || 0, -1, 1);
     const drifting = THREE.MathUtils.clamp(input.drift || 0, 0, 1);
 
-    // Smooth steering changes to avoid abrupt, binary turns on touchscreens.
-    this.steerInput += (steer - this.steerInput) * (1 - Math.exp(-12 * dt));
+    // A longer, frame-rate-independent steering ramp removes the abrupt snap
+    // when digital touch buttons are pressed or released.
+    this.steerInput += (steer - this.steerInput) * (1 - Math.exp(-8 * dt));
 
-    // Accelerate in the forward direction. Braking below zero applies reverse.
     if (throttle > 0) {
       const powerCurve = THREE.MathUtils.clamp(1 - this.speed / this.maxSpeed, 0.08, 1);
       this.speed += throttle * this.accelPower * powerCurve * dt;
     }
     if (brake > 0) {
-      if (this.speed > 0) {
-        this.speed = Math.max(0, this.speed - brake * this.brakePower * dt);
-      } else {
-        this.speed -= brake * this.brakePower * 0.45 * dt;
-      }
+      if (this.speed > 0) this.speed = Math.max(0, this.speed - brake * this.brakePower * dt);
+      else this.speed -= brake * this.brakePower * 0.45 * dt;
     }
 
     const drag = Math.max(0, 0.003 + (this.mod.aero || 0) * 0.012);
@@ -56,17 +55,16 @@ export class Vehicle {
     this.speed = THREE.MathUtils.clamp(this.speed, -this.maxSpeed * 0.35, this.maxSpeed);
 
     const speedRatio = Math.min(1, Math.abs(this.speed) / 14);
-    const steeringGain = drifting ? 1.3 : 1;
+    const steeringGain = drifting ? 1.2 : 1;
     this.steerAngle = this.steerInput * (0.038 * this.grip) * speedRatio * steeringGain;
     this.heading += this.steerAngle * (this.speed >= 0 ? 1 : -1) * dt * 60;
 
     this.mesh.wheels[0].rotation.y = this.steerInput * 0.52;
     this.mesh.wheels[1].rotation.y = this.steerInput * 0.52;
 
-    const forward = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
-    const lateral = new THREE.Vector3(Math.cos(this.heading), 0, -Math.sin(this.heading));
+    this.forward.set(Math.sin(this.heading), 0, Math.cos(this.heading));
+    this.lateral.set(Math.cos(this.heading), 0, -Math.sin(this.heading));
 
-    // The drift input relaxes tire grip so the car slides sideways through a turn.
     if (drifting && speedRatio > 0) {
       this.driftVelocity += this.steerInput * Math.abs(this.speed) * 0.9 * dt;
       this.driftVelocity = THREE.MathUtils.clamp(this.driftVelocity, -Math.abs(this.speed) * 0.45, Math.abs(this.speed) * 0.45);
@@ -75,7 +73,7 @@ export class Vehicle {
       this.driftVelocity *= Math.exp(-8 * dt);
     }
 
-    this.velocity.copy(forward).multiplyScalar(this.speed).addScaledVector(lateral, this.driftVelocity);
+    this.velocity.copy(this.forward).multiplyScalar(this.speed).addScaledVector(this.lateral, this.driftVelocity);
     this.position.addScaledVector(this.velocity, dt);
 
     const wheelRotDelta = (this.speed * dt) / 0.42;

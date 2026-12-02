@@ -12,12 +12,13 @@ export class SceneManager {
     const width = Math.max(this.container.clientWidth, 1);
     const height = Math.max(this.container.clientHeight, 1);
     this.camera = new THREE.PerspectiveCamera(65, width / height, 0.1, 2000);
-    // Give the scene a useful initial view before the first race starts.
     this.camera.position.set(0, 35, 75);
     this.camera.lookAt(0, 0, 0);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Rendering above 1.5x device pixels is disproportionately costly on
+    // phones and can present as stuttering during otherwise smooth steering.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -37,8 +38,9 @@ export class SceneManager {
     const sun = new THREE.DirectionalLight(0xfffaed, 1.25);
     sun.position.set(120, 220, 120);
     sun.castShadow = true;
-    sun.shadow.mapSize.width = 1024;
-    sun.shadow.mapSize.height = 1024;
+    const shadowSize = window.matchMedia('(pointer: coarse)').matches ? 512 : 1024;
+    sun.shadow.mapSize.width = shadowSize;
+    sun.shadow.mapSize.height = shadowSize;
     sun.shadow.camera.left = -250;
     sun.shadow.camera.right = 250;
     sun.shadow.camera.top = 250;
