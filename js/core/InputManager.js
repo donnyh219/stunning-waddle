@@ -1,56 +1,91 @@
 export class InputManager {
   constructor() {
+    this.keys = new Set();
+    this.pressedButtons = new Set();
     this.inputs = { steer: 0, throttle: 0, brake: 0 };
     this.setupTouch();
     this.setupKeyboard();
+
+    window.addEventListener('blur', () => this.reset());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.reset();
+    });
   }
 
-  bindButton(elementId, onPress, onRelease) {
+  bindButton(elementId) {
     const el = document.getElementById(elementId);
     if (!el) return;
 
-    const start = (e) => {
-      e.preventDefault();
-      onPress();
+    el.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      this.pressedButtons.add(elementId);
       el.classList.add('active');
-    };
-    const end = (e) => {
-      e.preventDefault();
-      onRelease();
+      el.setPointerCapture?.(event.pointerId);
+      this.updateState();
+    });
+
+    const release = event => {
+      if (event) event.preventDefault();
+      this.pressedButtons.delete(elementId);
       el.classList.remove('active');
+      this.updateState();
     };
 
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchend', end, { passive: false });
-    el.addEventListener('mousedown', start);
-    el.addEventListener('mouseup', end);
-    el.addEventListener('mouseleave', end);
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
   }
 
   setupTouch() {
-    this.bindButton('btn-left',  () => this.inputs.steer = 1,  () => this.inputs.steer = 0);
-    this.bindButton('btn-right', () => this.inputs.steer = -1, () => this.inputs.steer = 0);
-    this.bindButton('btn-gas',   () => this.inputs.throttle = 1, () => this.inputs.throttle = 0);
-    this.bindButton('btn-brake', () => this.inputs.brake = 1,    () => this.inputs.brake = 0);
+    ['btn-left', 'btn-right', 'btn-gas', 'btn-brake'].forEach(id => this.bindButton(id));
   }
 
   setupKeyboard() {
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') this.inputs.throttle = 1;
-      if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') this.inputs.brake = 1;
-      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') this.inputs.steer = 1;
-      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') this.inputs.steer = -1;
+    const keyFor = key => {
+      const normalized = key.toLowerCase();
+      if (key === 'ArrowUp' || normalized === 'w') return 'throttle';
+      if (key === 'ArrowDown' || normalized === 's') return 'brake';
+      if (key === 'ArrowLeft' || normalized === 'a') return 'left';
+      if (key === 'ArrowRight' || normalized === 'd') return 'right';
+      return null;
+    };
+
+    window.addEventListener('keydown', event => {
+      const action = keyFor(event.key);
+      if (!action) return;
+      event.preventDefault();
+      this.keys.add(action);
+      this.updateState();
     });
 
-    window.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') this.inputs.throttle = 0;
-      if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') this.inputs.brake = 0;
-      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') this.inputs.steer = 0;
-      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') this.inputs.steer = 0;
+    window.addEventListener('keyup', event => {
+      const action = keyFor(event.key);
+      if (!action) return;
+      event.preventDefault();
+      this.keys.delete(action);
+      this.updateState();
     });
   }
 
+  updateState() {
+    const down = (key, buttonId) => this.keys.has(key) || this.pressedButtons.has(buttonId);
+    const left = down('left', 'btn-left');
+    const right = down('right', 'btn-right');
+
+    // Opposing inputs cancel; releasing one input keeps the other source active.
+    this.inputs.steer = Number(left) - Number(right);
+    this.inputs.throttle = Number(down('throttle', 'btn-gas'));
+    this.inputs.brake = Number(down('brake', 'btn-brake'));
+  }
+
+  reset() {
+    this.keys.clear();
+    this.pressedButtons.clear();
+    document.querySelectorAll('.touch-btn.active').forEach(button => button.classList.remove('active'));
+    this.updateState();
+  }
+
   getState() {
-    return this.inputs;
+    return { ...this.inputs };
   }
 }
