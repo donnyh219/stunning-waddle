@@ -1,17 +1,17 @@
 export class TrackBuilder {
   static build(scene, trackConfig) {
-    const rawPts = trackConfig.points.map(p => new THREE.Vector3(p[0] * 3, 0.12, p[1] * 3));
+    const rawPts = trackConfig.points.map(p => new THREE.Vector3(p[0] * 3, 0.25, p[1] * 3));
     const spline = new THREE.CatmullRomCurve3(rawPts, true, 'centripetal');
 
     const segments = 450;
-    const trackWidth = 18;
+    const trackWidth = 28;
     const vertices = [];
     const uvs = [];
     const indices = [];
-
-    // A closed curve returns the start point again at t=1. Drop that duplicate
-    // so the final strip segment joins cleanly back to the first row.
     const points = spline.getSpacedPoints(segments);
+
+    // getSpacedPoints includes the closed curve's endpoint; omit it because the
+    // final segment below explicitly connects the last row back to the first.
     if (points.length > 1 && points[0].distanceToSquared(points[points.length - 1]) < 0.0001) {
       points.pop();
     }
@@ -21,22 +21,18 @@ export class TrackBuilder {
       const next = points[(i + 1) % points.length];
       const forward = new THREE.Vector3().subVectors(next, pt).normalize();
       const right = new THREE.Vector3(-forward.z, 0, forward.x).normalize();
+      const halfWidth = trackWidth / 2;
+      const leftEdge = pt.clone().addScaledVector(right, -halfWidth);
+      const rightEdge = pt.clone().addScaledVector(right, halfWidth);
 
-      const leftEdge = new THREE.Vector3().addVectors(pt, right.clone().multiplyScalar(-trackWidth / 2));
-      const rightEdge = new THREE.Vector3().addVectors(pt, right.clone().multiplyScalar(trackWidth / 2));
-
-      vertices.push(leftEdge.x, leftEdge.y, leftEdge.z);
-      vertices.push(rightEdge.x, rightEdge.y, rightEdge.z);
-
+      vertices.push(leftEdge.x, leftEdge.y, leftEdge.z, rightEdge.x, rightEdge.y, rightEdge.z);
       const v = (i / points.length) * 60;
       uvs.push(0, v, 1, v);
 
       const nextIndex = (i + 1) % points.length;
       const row1 = i * 2;
       const row2 = nextIndex * 2;
-      // Wind triangles upward so the track is lit correctly from above.
-      indices.push(row1, row1 + 1, row2);
-      indices.push(row1 + 1, row2 + 1, row2);
+      indices.push(row1, row1 + 1, row2, row1 + 1, row2 + 1, row2);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -46,17 +42,56 @@ export class TrackBuilder {
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
 
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0x3b3d42,
-      roughness: 0.85,
+    // Use an unlit, high-contrast road material so the track stays visible
+    // regardless of device lighting/shadow support or scene exposure.
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x55585e,
       side: THREE.DoubleSide
     });
     const trackMesh = new THREE.Mesh(geo, mat);
-    trackMesh.receiveShadow = true;
     trackMesh.renderOrder = 1;
+    trackMesh.frustumCulled = false;
     scene.add(trackMesh);
 
-    // Build Perimeter Barriers
+    // Add bright edge lines to make the road outline unmistakable.
+    const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffd84a, side: THREE.DoubleSide });
+    const edgeMeshes = [];
+    [-1, 1].forEach(side => {
+      const edgeVertices = [];
+      const edgeIndices = [];
+      const edgeOffset = trackWidth / 2 - 0.8;
+      const edgeWidth = 0.35;
+
+      for (let i = 0; i < points.length; i++) {
+        const pt = points[i];
+        const next = points[(i + 1) % points.length];
+        const forward = new THREE.Vector3().subVectors(next, pt).normalize();
+        const right = new THREE.Vector3(-forward.z, 0, forward.x).normalize();
+        const center = pt.clone().addScaledVector(right, side * edgeOffset);
+        const inner = center.clone().addScaledVector(right, -side * edgeWidth / 2);
+        const outer = center.clone().addScaledVector(right, side * edgeWidth / 2);
+        inner.y = outer.y = 0.29;
+        edgeVertices.push(inner.x, inner.y, inner.z, outer.x, outer.y, outer.z);
+
+        const nextIndex = (i + 1) % points.length;
+        const row1 = i * 2;
+        const row2 = nextIndex * 2;
+        edgeIndices.push(row1, row1 + 1, row2, row1 + 1, row2 + 1, row2);
+      }
+
+      const edgeGeo = new THREE.BufferGeometry();
+      edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgeVertices, 3));
+      edgeGeo.setIndex(edgeIndices);
+      edgeGeo.computeVertexNormals();
+      edgeGeo.computeBoundingSphere();
+      const edgeMesh = new THREE.Mesh(edgeGeo, edgeMat);
+      edgeMesh.renderOrder = 2;
+      edgeMesh.frustumCulled = false;
+      scene.add(edgeMesh);
+      edgeMeshes.push(edgeMesh);
+    });
+
+    // Build perimeter barriers
     const barriers = [];
     const barrierMat = new THREE.MeshStandardMaterial({ color: 0xcc2929, roughness: 0.4 });
     const barrierGeo = new THREE.BoxGeometry(1.2, 1.2, 6);
@@ -78,6 +113,6 @@ export class TrackBuilder {
       });
     }
 
-    return { spline, mesh: trackMesh, barriers, barrierGeometry: barrierGeo, barrierMaterial: barrierMat };
+    return { spline, mesh: trackMesh, edgeMeshes, barriers, barrierGeometry: barrierGeo, barrierMaterial: barrierMat };
   }
 }
